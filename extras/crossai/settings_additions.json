@@ -1,0 +1,9 @@
+{
+  "_loadout_extra": "crossai",
+  "_loadout_id": "crossai_v2",
+  "version": "2.0.0",
+  "description": "Cross-AI memory adapters: export Superbrain summaries to ChatGPT/Gemini/Codex/Grok.",
+  "cli_entry": "{{LOADOUT_CLAUDE_HOME}}/loadout/crossai/cli.py",
+  "policy_dir": "{{LOADOUT_CLAUDE_HOME}}/loadout/crossai",
+  "export_dir": "{{LOADOUT_CLAUDE_HOME}}/loadout/crossai/exports"
+}

@@ -1,0 +1,9 @@
+{
+  "commands": {
+    "schedule": {
+      "description": "Manage Loadout recurring reminders via OS scheduler",
+      "windows": "powershell -File {{LOADOUT_CLAUDE_HOME}}\\..\\loadout\\scripts\\schedule.ps1",
+      "unix": "bash {{LOADOUT_CLAUDE_HOME}}/../loadout/scripts/schedule.sh"
+    }
+  }
+}

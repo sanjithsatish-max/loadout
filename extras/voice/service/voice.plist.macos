@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+    "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.loadout.voice-wake</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>python3</string>
+        <string>-m</string>
+        <string>extras.voice.wake_listener</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>{{LOADOUT_CLAUDE_HOME}}/..</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>{{LOADOUT_CLAUDE_HOME}}/loadout/voice/wake_listener.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>{{LOADOUT_CLAUDE_HOME}}/loadout/voice/wake_listener.err.log</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+</dict>
+</plist>

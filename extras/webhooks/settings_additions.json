@@ -1,0 +1,10 @@
+{
+  "_loadout_extra": "webhooks",
+  "_loadout_id": "webhooks_v2",
+  "version": "2.0.0",
+  "description": "Outbound messaging bridges: Telegram/Discord/SMS.",
+  "cli_entry": "{{LOADOUT_CLAUDE_HOME}}/loadout/webhooks/cli.py",
+  "daemon_entry": "{{LOADOUT_CLAUDE_HOME}}/loadout/webhooks/daemon.py",
+  "queue_path": "{{LOADOUT_CLAUDE_HOME}}/loadout/webhooks/queue.jsonl",
+  "daemon_config": "{{LOADOUT_CLAUDE_HOME}}/loadout/webhooks/daemon_config.yaml"
+}

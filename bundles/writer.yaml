@@ -1,0 +1,22 @@
+# bundles/writer.yaml — CONTRACT.md §5
+# Role bundle for writers and content creators. Requires core to be installed first.
+id: writer
+display_name: "Writer"
+description: "Research agent, copywriting skills, content strategy, and social content marketing from the marketingskills catalog."
+version: "1.0.0"
+components:
+  - kind: agent
+    id: agent-researcher
+    source: bundled
+  - kind: skill
+    id: copywriting
+    source: bundled
+  - kind: skill
+    id: content-strategy
+    source: bundled
+  - kind: skill
+    id: social-content
+    source: bundled
+  - kind: skill
+    id: copy-editing
+    source: bundled

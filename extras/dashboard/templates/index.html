@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loadout Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Loadout Dashboard</h1>
+    <nav class="tabs">
+      <a href="#" class="tab active" data-tab="manifest">Manifest</a>
+      <a href="#" class="tab" data-tab="classifications">Classifications</a>
+      <a href="#" class="tab" data-tab="invocations">Invocations</a>
+      <a href="#" class="tab" data-tab="superbrain">Superbrain</a>
+      <a href="#" class="tab" data-tab="scheduled">Scheduled</a>
+      <a href="#" class="tab" data-tab="voice">Voice</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Manifest tab -->
+    <section id="tab-manifest" class="tab-panel active">
+      <h2>Manifest</h2>
+      <div id="manifest-status" class="status"></div>
+      <pre id="manifest-content" class="code-block">Loading...</pre>
+      <div style="margin-top:1rem;">
+        <button class="btn-primary" id="open-reminder-modal">Send reminder</button>
+      </div>
+    </section>
+
+    <!-- Classifications tab -->
+    <section id="tab-classifications" class="tab-panel hidden">
+      <h2>Classifications <span class="muted">(last 50)</span></h2>
+      <div id="classifications-status" class="status"></div>
+      <div id="classifications-list" class="entry-list">Loading...</div>
+    </section>
+
+    <!-- Invocations tab -->
+    <section id="tab-invocations" class="tab-panel hidden">
+      <h2>Invocations <span class="muted">(last 50)</span></h2>
+      <div id="invocations-status" class="status"></div>
+      <div id="invocations-list" class="entry-list">Loading...</div>
+    </section>
+
+    <!-- Superbrain tab -->
+    <section id="tab-superbrain" class="tab-panel hidden">
+      <h2>Superbrain Nodes</h2>
+      <div class="filters">
+        <label>Domain: <input id="sb-domain" type="text" placeholder="e.g. ml" /></label>
+        <label>Type: <input id="sb-type" type="text" placeholder="e.g. concept" /></label>
+        <button id="sb-search">Search</button>
+      </div>
+      <div id="superbrain-status" class="status"></div>
+      <div id="superbrain-list" class="entry-list">Press Search to load nodes.</div>
+    </section>
+
+    <!-- Scheduled tab (v1.5) -->
+    <section id="tab-scheduled" class="tab-panel hidden">
+      <h2>Scheduled Tasks <span class="muted">(read-only — use CLI to add)</span></h2>
+      <div id="scheduled-status" class="status"></div>
+      <div id="scheduled-list" class="entry-list">Loading...</div>
+    </section>
+
+    <!-- Voice tab (v1.5) -->
+    <section id="tab-voice" class="tab-panel hidden">
+      <h2>Voice</h2>
+      <div id="voice-indicators" class="voice-indicators">
+        <span id="voice-listening" class="indicator">Listening: —</span>
+        <span id="voice-model" class="indicator">Model: —</span>
+        <span id="voice-last-wake" class="indicator muted">Last wake: —</span>
+      </div>
+      <h3 style="margin-top:1rem;font-size:0.9rem;color:var(--accent)">Transcript</h3>
+      <pre id="voice-transcript" class="code-block voice-transcript">Loading...</pre>
+    </section>
+  </main>
+
+  <!-- Send Reminder modal (v1.5) -->
+  <dialog id="reminder-modal" class="reminder-modal">
+    <form id="reminder-form" method="dialog">
+      <h3>Send Reminder</h3>
+      <label for="reminder-message">Message</label>
+      <textarea id="reminder-message" rows="4" maxlength="1000" placeholder="Reminder text (max 1000 chars)"></textarea>
+      <div id="reminder-status" class="status" style="display:none"></div>
+      <div class="modal-actions">
+        <button type="button" id="reminder-send" class="btn-primary">Send</button>
+        <button type="button" id="reminder-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+<script>
+// ---------------------------------------------------------------------------
+// Tab switching
+// ---------------------------------------------------------------------------
+document.querySelectorAll('.tab').forEach(function(tab) {
+  tab.addEventListener('click', function(e) {
+    e.preventDefault();
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.add('hidden'); });
+    tab.classList.add('active');
+    var panel = document.getElementById('tab-' + tab.dataset.tab);
+    if (panel) { panel.classList.remove('hidden'); }
+    if (tab.dataset.tab === 'classifications') { loadClassifications(); }
+    if (tab.dataset.tab === 'invocations') { loadInvocations(); }
+    if (tab.dataset.tab === 'scheduled') { loadScheduled(); }
+    if (tab.dataset.tab === 'voice') { loadVoice(); }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
+function escape(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function setStatus(id, msg, ok) {
+  var el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'status ' + (ok ? 'ok' : 'err');
+}
+
+function renderEntries(containerId, entries) {
+  var el = document.getElementById(containerId);
+  if (!entries || entries.length === 0) {
+    el.innerHTML = '<p class="muted">No entries.</p>';
+    return;
+  }
+  var html = entries.map(function(e) {
+    return '<pre class="entry">' + escape(JSON.stringify(e, null, 2)) + '</pre>';
+  }).join('');
+  el.innerHTML = html;
+}
+
+// ---------------------------------------------------------------------------
+// Manifest
+// ---------------------------------------------------------------------------
+fetch('/api/manifest')
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data && data.installed === false) {
+      setStatus('manifest-status', 'Loadout not installed yet.', false);
+      document.getElementById('manifest-content').textContent = '{}';
+    } else {
+      setStatus('manifest-status', 'Installed', true);
+      document.getElementById('manifest-content').textContent = JSON.stringify(data, null, 2);
+    }
+  })
+  .catch(function(err) {
+    setStatus('manifest-status', 'Error: ' + err, false);
+  });
+
+// ---------------------------------------------------------------------------
+// Classifications
+// ---------------------------------------------------------------------------
+function loadClassifications() {
+  fetch('/api/classifications?limit=50')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      setStatus('classifications-status', data.length + ' entries', true);
+      renderEntries('classifications-list', data);
+    })
+    .catch(function(err) {
+      setStatus('classifications-status', 'Error: ' + err, false);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Invocations
+// ---------------------------------------------------------------------------
+function loadInvocations() {
+  fetch('/api/invocations?limit=50')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      setStatus('invocations-status', data.length + ' entries', true);
+      renderEntries('invocations-list', data);
+    })
+    .catch(function(err) {
+      setStatus('invocations-status', 'Error: ' + err, false);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Superbrain
+// ---------------------------------------------------------------------------
+document.getElementById('sb-search').addEventListener('click', function() {
+  var domain = document.getElementById('sb-domain').value.trim();
+  var type = document.getElementById('sb-type').value.trim();
+  var url = '/api/superbrain/nodes?limit=50';
+  if (domain) { url += '&domain=' + encodeURIComponent(domain); }
+  if (type) { url += '&type=' + encodeURIComponent(type); }
+
+  fetch(url)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      setStatus('superbrain-status', data.length + ' nodes', true);
+      var el = document.getElementById('superbrain-list');
+      if (!data.length) { el.innerHTML = '<p class="muted">No nodes found.</p>'; return; }
+      var html = data.map(function(n) {
+        return '<div class="entry">'
+          + '<strong>' + escape(n.id || '') + '</strong>'
+          + ' <span class="tag">' + escape(n.type || '') + '</span>'
+          + ' <span class="tag">' + escape(n.domain || '') + '</span>'
+          + (n.summary ? '<p>' + escape(n.summary) + '</p>' : '')
+          + '</div>';
+      }).join('');
+      el.innerHTML = html;
+    })
+    .catch(function(err) {
+      setStatus('superbrain-status', 'Error: ' + err, false);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Scheduled (v1.5)
+// ---------------------------------------------------------------------------
+function loadScheduled() {
+  fetch('/api/scheduled')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var list = Array.isArray(data) ? data : [];
+      setStatus('scheduled-status', list.length + ' task(s)', true);
+      var el = document.getElementById('scheduled-list');
+      if (!list.length) {
+        el.innerHTML = '<p class="muted">No scheduled tasks. Use <code>loadout schedule add ...</code> in the CLI.</p>';
+        return;
+      }
+      el.innerHTML = list.map(function(t) {
+        return '<pre class="entry">' + escape(JSON.stringify(t, null, 2)) + '</pre>';
+      }).join('');
+    })
+    .catch(function(err) {
+      setStatus('scheduled-status', 'Error: ' + err, false);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Voice (v1.5)
+// ---------------------------------------------------------------------------
+function loadVoice() {
+  fetch('/api/voice/status')
+    .then(function(r) { return r.json(); })
+    .then(function(s) {
+      var lEl = document.getElementById('voice-listening');
+      var listen = s.listening === null ? 'Unknown (psutil missing)' : (s.listening ? 'Active' : 'Inactive');
+      lEl.textContent = 'Listening: ' + listen;
+      lEl.className = 'indicator ' + (s.listening ? 'ok' : '');
+
+      var mEl = document.getElementById('voice-model');
+      mEl.textContent = 'Model: ' + (s.model_present ? 'Present' : 'Missing');
+      mEl.className = 'indicator ' + (s.model_present ? 'ok' : 'err');
+
+      var wEl = document.getElementById('voice-last-wake');
+      wEl.textContent = 'Last wake: ' + (s.last_wake || 'Never');
+    })
+    .catch(function(err) {
+      document.getElementById('voice-listening').textContent = 'Status error: ' + err;
+    });
+
+  fetch('/api/voice/last_response')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      document.getElementById('voice-transcript').textContent = data.content || '(no transcript yet)';
+    })
+    .catch(function(err) {
+      document.getElementById('voice-transcript').textContent = 'Error: ' + err;
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Send Reminder modal (v1.5)
+// ---------------------------------------------------------------------------
+var _csrfToken = null;
+
+function fetchCsrf() {
+  return fetch('/api/csrf')
+    .then(function(r) { return r.json(); })
+    .then(function(d) { _csrfToken = d.token; });
+}
+
+document.getElementById('open-reminder-modal').addEventListener('click', function() {
+  var statusEl = document.getElementById('reminder-status');
+  statusEl.style.display = 'none';
+  document.getElementById('reminder-message').value = '';
+  fetchCsrf().then(function() {
+    document.getElementById('reminder-modal').showModal();
+  });
+});
+
+document.getElementById('reminder-cancel').addEventListener('click', function() {
+  document.getElementById('reminder-modal').close();
+});
+
+document.getElementById('reminder-send').addEventListener('click', function() {
+  var message = document.getElementById('reminder-message').value.trim();
+  var statusEl = document.getElementById('reminder-status');
+  if (!message) {
+    statusEl.textContent = 'Message is required.';
+    statusEl.className = 'status err';
+    statusEl.style.display = 'inline-block';
+    return;
+  }
+  fetch('/api/reminders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Loadout-CSRF': _csrfToken || '' },
+    body: JSON.stringify({ message: message }),
+  })
+    .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+    .then(function(res) {
+      if (res.ok) {
+        statusEl.textContent = 'Sent! id=' + res.data.id;
+        statusEl.className = 'status ok';
+        statusEl.style.display = 'inline-block';
+        setTimeout(function() { document.getElementById('reminder-modal').close(); }, 1200);
+      } else {
+        statusEl.textContent = 'Error: ' + (res.data.error || 'unknown');
+        statusEl.className = 'status err';
+        statusEl.style.display = 'inline-block';
+      }
+    })
+    .catch(function(err) {
+      statusEl.textContent = 'Network error: ' + err;
+      statusEl.className = 'status err';
+      statusEl.style.display = 'inline-block';
+    });
+});
+
+// Auto-load manifest tab on start (already loaded above); load classifications on demand.
+</script>
+</body>
+</html>

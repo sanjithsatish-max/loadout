@@ -1,0 +1,28 @@
+# bundles/core.yaml — CONTRACT.md §5
+# Always installed regardless of role selection.
+# Contains: Superbrain plugin, Centcom plugin, and foundational skills.
+id: core
+display_name: "Core"
+description: "Always-on foundation: Superbrain plugin, Centcom command hierarchy, critical-thinking, web-safety, graphify, and auto-invoke layer."
+version: "1.0.0"
+components:
+  - kind: plugin
+    id: superbrain
+    source: "git+https://github.com/sanjithsatish-max/superbrain-plugin.git"
+    ref: "main"
+  - kind: plugin
+    id: centcom
+    source: "git+https://github.com/sanjithsatish-max/centcom.git"
+    ref: "main"
+  - kind: skill
+    id: critical-thinking
+    source: bundled
+  - kind: skill
+    id: web-safety
+    source: bundled
+  - kind: skill
+    id: graphify
+    source: bundled
+  - kind: skill
+    id: auto-invoke
+    source: bundled

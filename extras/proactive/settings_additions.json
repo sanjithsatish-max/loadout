@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{{LOADOUT_CLAUDE_HOME}}\\loadout\\proactive\\stop_hook.ps1\"",
+            "shell": "powershell",
+            "timeout": 5,
+            "_loadout_id": "proactive_stop"
+          },
+          {
+            "type": "command",
+            "command": "{{LOADOUT_CLAUDE_HOME}}/loadout/proactive/stop_hook.sh",
+            "timeout": 5,
+            "_loadout_id": "proactive_stop_unix"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{{LOADOUT_CLAUDE_HOME}}\\loadout\\proactive\\session_start_hook.ps1\"",
+            "shell": "powershell",
+            "timeout": 5,
+            "_loadout_id": "proactive_session_start"
+          },
+          {
+            "type": "command",
+            "command": "{{LOADOUT_CLAUDE_HOME}}/loadout/proactive/session_start_hook.sh",
+            "timeout": 5,
+            "_loadout_id": "proactive_session_start_unix"
+          }
+        ]
+      }
+    ]
+  }
+}

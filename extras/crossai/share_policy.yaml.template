@@ -1,0 +1,10 @@
+# Loadout crossai share policy
+# Edit to control which Superbrain nodes are sent to this AI assistant.
+# CONTRACT.md §19.
+
+target: chatgpt
+domains: []                       # empty = all domains. Example: [cs, personal-ai]
+types: []                         # empty = all types.   Example: [concept, decision]
+max_recency_days: 90              # only nodes touched within N days. 0 = no limit
+exclude_tags: [secret, private]   # nodes with these tags are NEVER shared
+max_nodes_per_sync: 50            # hard cap per sync run

@@ -1,0 +1,22 @@
+# bundles/developer.yaml — CONTRACT.md §5
+# Role bundle for developers. Requires core to be installed first.
+id: developer
+display_name: "Developer"
+description: "Coder, reviewer, orchestrator agents plus adversarial code review."
+version: "1.0.0"
+components:
+  - kind: agent
+    id: agent-coder
+    source: bundled
+  - kind: agent
+    id: agent-reviewer
+    source: bundled
+  - kind: agent
+    id: agent-orchestrator-task
+    source: bundled
+  - kind: skill
+    id: adversarial-review
+    source: bundled
+  - kind: skill
+    id: pair-programming
+    source: bundled

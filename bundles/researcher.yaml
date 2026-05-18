@@ -1,0 +1,22 @@
+# bundles/researcher.yaml — CONTRACT.md §5
+# Role bundle for researchers and analysts. Requires core to be installed first.
+id: researcher
+display_name: "Researcher"
+description: "Research agent, enhanced web-safety, SEO and research-focused marketingskills subset."
+version: "1.0.0"
+components:
+  - kind: agent
+    id: agent-researcher
+    source: bundled
+  - kind: skill
+    id: seo-audit
+    source: bundled
+  - kind: skill
+    id: competitor-profiling
+    source: bundled
+  - kind: skill
+    id: customer-research
+    source: bundled
+  - kind: skill
+    id: critical-thinking
+    source: bundled

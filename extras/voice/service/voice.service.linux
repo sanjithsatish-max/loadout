@@ -1,0 +1,19 @@
+[Unit]
+Description=Loadout Voice Wake Listener
+Documentation=https://github.com/sanjithsatish-max/loadout
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=python -m extras.voice.wake_listener
+WorkingDirectory={{LOADOUT_CLAUDE_HOME}}/..
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+# Mic access — no special capability needed on modern Linux
+Environment="PYTHONUNBUFFERED=1"
+
+[Install]
+WantedBy=graphical-session.target

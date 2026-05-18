@@ -1,0 +1,11 @@
+{
+  "_comment": "Voice wake extra — registered at install time by bundle_install.install_settings_additions(). {{LOADOUT_CLAUDE_HOME}} is resolved to the absolute claude home path.",
+  "voice": {
+    "enabled": true,
+    "wake_phrase": "hey claude",
+    "model_path": "{{LOADOUT_CLAUDE_HOME}}\\loadout\\voice\\models\\ggml-tiny.en.bin",
+    "config_path": "{{LOADOUT_CLAUDE_HOME}}\\loadout\\voice\\wake_config.yaml",
+    "last_response_path": "{{LOADOUT_CLAUDE_HOME}}\\loadout\\voice\\last_response.txt",
+    "_loadout_id": "voice_wake"
+  }
+}

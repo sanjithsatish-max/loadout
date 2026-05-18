@@ -1,0 +1,23 @@
+# bundles/generalist.yaml — CONTRACT.md §5
+# Balanced default role bundle. Requires core to be installed first.
+# Small curated subset from each role domain for well-rounded personal AI.
+id: generalist
+display_name: "Generalist"
+description: "Balanced default: one agent from each role domain plus essentials for coding, research, and writing."
+version: "1.0.0"
+components:
+  - kind: agent
+    id: agent-coder
+    source: bundled
+  - kind: agent
+    id: agent-researcher
+    source: bundled
+  - kind: skill
+    id: adversarial-review
+    source: bundled
+  - kind: skill
+    id: copywriting
+    source: bundled
+  - kind: skill
+    id: content-strategy
+    source: bundled
