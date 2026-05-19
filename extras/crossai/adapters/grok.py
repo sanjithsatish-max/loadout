@@ -8,8 +8,6 @@ pastes into a Grok conversation to seed Memories.
 
 from __future__ import annotations
 
-import os
-import tempfile
 from datetime import datetime, timezone
 
 from extras.crossai.adapters.base import Adapter
@@ -45,19 +43,7 @@ class GrokAdapter(Adapter):
         lines.append("Save these as Memories so you have context for future conversations.")
         content = "\n".join(lines)
 
-        parent = path.parent
-        parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=parent, prefix=".grok-", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(content)
-            os.replace(tmp, path)
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        self._write_export(path, content)
 
         return {
             "accepted": len(nodes),

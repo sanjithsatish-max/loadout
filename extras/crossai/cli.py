@@ -54,7 +54,9 @@ def _list_superbrain_nodes(limit: int = 10000) -> list[dict]:
 
 def _do_sync(target: str, dry_run: bool) -> int:
     policy = core.load_policy(target)
-    all_nodes = _list_superbrain_nodes()
+    # Fetch ~3× the cap to allow for post-filter attrition (domain/type/recency/tags).
+    fetch_limit = max(policy.max_nodes_per_sync * 3, 10)
+    all_nodes = _list_superbrain_nodes(limit=fetch_limit)
     filtered = core.filter_nodes(policy, all_nodes)
 
     if dry_run:
@@ -99,7 +101,7 @@ def _do_show_policy(target: str) -> int:
 
 
 def _do_edit_policy(target: str) -> int:
-    path = core._policy_path(target)
+    path = core.policy_path(target)
     if not path.exists():
         core.save_policy(core.SharePolicy(target=target))
         print(f"[crossai] created default policy at {path}")

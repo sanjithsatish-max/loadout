@@ -53,6 +53,11 @@ def _policy_path(target: str) -> Path:
     return _CROSSAI_DIR / f"share_policy.{target}.yaml"
 
 
+def policy_path(target: str) -> Path:
+    """Public accessor for the share-policy YAML path."""
+    return _policy_path(target)
+
+
 # ---------------------------------------------------------------------------
 # SharePolicy
 # ---------------------------------------------------------------------------
@@ -128,15 +133,12 @@ def filter_nodes(policy: SharePolicy, all_nodes: list[dict]) -> list[dict]:
                         if updated_dt.tzinfo is None:
                             updated_dt = updated_dt.replace(tzinfo=timezone.utc)
                     else:
-                        updated_dt = None  # type: ignore[assignment]
+                        continue  # unknown type — skip rather than silently let through
 
-                    if updated_dt is not None:
-                        # Use total_seconds()/86400 for whole-day semantics —
-                        # timedelta.days uses floor division which leaks nodes
-                        # up to 24h outside policy (review #5 blocker B2).
-                        age_days = (now - updated_dt).total_seconds() / 86400
-                        if age_days > policy.max_recency_days:
-                            continue
+                    # now updated_dt is guaranteed bound — drop the `is not None` guard
+                    age_days = (now - updated_dt).total_seconds() / 86400
+                    if age_days > policy.max_recency_days:
+                        continue
                 except (ValueError, TypeError):
                     # Unparseable date — let the node through rather than silently dropping it
                     pass
@@ -166,11 +168,7 @@ def log_sync(
     success: bool,
     message: str = "",
 ) -> None:
-    """Atomic-append a sync event to sync_log.jsonl.
-
-    Uses the read-then-rewrite pattern with temp+os.replace so a crash
-    mid-write cannot corrupt a previously good log file.
-    """
+    """Append a sync event to sync_log.jsonl."""
     entry = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "target": target,
@@ -179,30 +177,10 @@ def log_sync(
         "message": message,
     }
     line = json.dumps(entry, ensure_ascii=False) + "\n"
-
     dest = log_path()
     dest.parent.mkdir(parents=True, exist_ok=True)
-
-    # Read existing content (may not exist yet)
-    existing = b""
-    if dest.exists():
-        try:
-            existing = dest.read_bytes()
-        except OSError:
-            existing = b""
-
-    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=".sync_log-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(existing)
-            fh.write(line.encode("utf-8"))
-        os.replace(tmp, dest)
-    except Exception:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
+    with open(dest, "a", encoding="utf-8") as fh:
+        fh.write(line)
 
 
 # ---------------------------------------------------------------------------

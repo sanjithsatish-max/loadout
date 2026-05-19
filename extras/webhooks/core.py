@@ -98,13 +98,12 @@ def _write_all(path: Path, entries: list[dict]) -> None:
 
 
 def _append_entry(path: Path, entry: dict) -> None:
-    """Atomically append a single entry to the JSONL queue."""
-    dir_ = path.parent
-    # Read → append in-memory → write back atomically so no partial lines.
+    """Append a single JSONL entry under the lock — no full file read."""
+    line = json.dumps(entry, separators=(",", ":")) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
     with _LOCK:
-        entries = _read_all(path)
-        entries.append(entry)
-        _write_all(path, entries)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(line)
 
 
 # ---------------------------------------------------------------------------
@@ -172,6 +171,29 @@ def mark_sent(message_id: str, error: Optional[str] = None) -> None:
                 e["sent_at"] = _now_utc()
                 if error is not None:
                     e["error"] = error
+        _write_all(path, entries)
+
+
+def mark_sent_batch(results: list[tuple[str, Optional[str]]]) -> None:
+    """Bulk version of mark_sent.
+
+    Each tuple is (message_id, error_or_None). Reads the queue once,
+    mutates all matching entries in-memory, writes once. Atomic.
+    """
+    if not results:
+        return
+    by_id = {mid: err for mid, err in results}
+    path = queue_path()
+    now = _now_utc()
+    with _LOCK:
+        entries = _read_all(path)
+        for e in entries:
+            if e.get("id") in by_id:
+                e["sent"] = True
+                e["sent_at"] = now
+                err = by_id[e["id"]]
+                if err is not None:
+                    e["error"] = err
         _write_all(path, entries)
 
 

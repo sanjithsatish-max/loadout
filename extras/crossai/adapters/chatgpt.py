@@ -8,8 +8,6 @@ uploads to their Custom GPT's Knowledge panel. No credentials required.
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from datetime import datetime, timezone
 
 from extras.crossai.adapters.base import Adapter
@@ -38,20 +36,7 @@ class ChatGPTAdapter(Adapter):
         }
         content = json.dumps(payload, indent=2, ensure_ascii=False)
 
-        # Atomic write
-        parent = path.parent
-        parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=parent, prefix=".chatgpt-", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(content)
-            os.replace(tmp, path)
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        self._write_export(path, content)
 
         return {
             "accepted": len(nodes),

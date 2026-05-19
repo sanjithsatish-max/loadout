@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import sys
 import time
+from pathlib import Path
 from typing import Optional
+
+import yaml
 
 from installer._console import ensure_utf8_console
 
@@ -44,11 +47,12 @@ def run_one_cycle(max_per_cycle: int | None = None) -> dict:
         max_per_cycle = _DEFAULT_MAX_PER_CYCLE
     counts = {"processed": 0, "sent": 0, "failed": 0}
     pending = core.pending()[:max_per_cycle]
+    batch: list[tuple[str, "Optional[str]"]] = []
     for msg in pending:
         target = msg.get("target")
         bridge_cls = _ADAPTERS.get(target)
         if bridge_cls is None:
-            core.mark_sent(msg["id"], error=f"unknown target {target!r}")
+            batch.append((msg["id"], f"unknown target {target!r}"))
             counts["processed"] += 1
             counts["failed"] += 1
             continue
@@ -56,11 +60,12 @@ def run_one_cycle(max_per_cycle: int | None = None) -> dict:
         result = bridge.send(msg.get("text", ""))
         counts["processed"] += 1
         if result.get("ok"):
-            core.mark_sent(msg["id"])
+            batch.append((msg["id"], None))
             counts["sent"] += 1
         else:
-            core.mark_sent(msg["id"], error=result.get("message", "unknown error"))
+            batch.append((msg["id"], result.get("message", "unknown error")))
             counts["failed"] += 1
+    core.mark_sent_batch(batch)
     return counts
 
 
@@ -98,8 +103,6 @@ def _load_config() -> tuple[int, int]:
     """Read ~/.claude/loadout/webhooks/daemon_config.yaml.
     Returns (interval, max_per_cycle). Fallback to defaults on error."""
     try:
-        from pathlib import Path
-        import yaml  # PyYAML already present
         path = Path.home() / ".claude" / "loadout" / "webhooks" / "daemon_config.yaml"
         if not path.exists():
             return _DEFAULT_INTERVAL, _DEFAULT_MAX_PER_CYCLE

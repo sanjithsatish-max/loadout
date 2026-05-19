@@ -10,7 +10,6 @@ Optional: set GEMINI_API_KEY for live test_connection() validation.
 from __future__ import annotations
 
 import os
-import tempfile
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -69,19 +68,7 @@ class GeminiAdapter(Adapter):
         lines.append("Use these memories when answering questions about me.")
         content = "\n".join(lines)
 
-        parent = path.parent
-        parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=parent, prefix=".gemini-", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(content)
-            os.replace(tmp, path)
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        self._write_export(path, content)
 
         return {
             "accepted": len(nodes),

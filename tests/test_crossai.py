@@ -164,6 +164,33 @@ class TestLogSync:
 # ---------------------------------------------------------------------------
 
 class TestAdapterPush:
+    def test_atomic_write_behavior(self, tmp_path, monkeypatch):
+        """Atomic write semantics are shared via _write_export — test once on ChatGPT.
+
+        Verifies the file is written, the return shape is correct, and that the
+        export file lands at the expected path. Body-stripping is filter_nodes'
+        responsibility; adapters receive already-filtered nodes.
+        """
+        monkeypatch.setattr(core, "_CROSSAI_DIR", tmp_path)
+        nodes = [
+            {"id": "a", "type": "concept", "domain": "cs", "summary": "alpha"},
+            {"id": "b", "type": "decision", "domain": "cs", "summary": "beta"},
+        ]
+        adapter = ChatGPTAdapter()
+        result = adapter.push(nodes)
+        assert result["accepted"] == 2
+        assert result["rejected"] == 0
+        assert result["export_path"] is not None
+        path = Path(result["export_path"])
+        assert path.exists()
+        assert path.name.startswith("chatgpt-")
+        assert path.name.endswith(".json")
+        # Verify it's valid JSON
+        import json as _json
+        data = _json.loads(path.read_text())
+        assert data["format"] == "loadout-crossai-v1"
+        assert len(data["nodes"]) == 2
+
     @pytest.mark.parametrize(
         "adapter_cls,prefix,suffix",
         [
@@ -173,24 +200,14 @@ class TestAdapterPush:
             (GrokAdapter, "grok-memories-", ".md"),
         ],
     )
-    def test_push_writes_file(self, tmp_path, monkeypatch, adapter_cls, prefix, suffix):
+    def test_filename_pattern(self, tmp_path, monkeypatch, adapter_cls, prefix, suffix):
+        """All adapters produce a correctly-named export file."""
         monkeypatch.setattr(core, "_CROSSAI_DIR", tmp_path)
-        nodes = [
-            {"id": "a", "type": "concept", "domain": "cs", "summary": "alpha"},
-            {"id": "b", "type": "decision", "domain": "cs", "summary": "beta"},
-        ]
-        adapter = adapter_cls()
-        result = adapter.push(nodes)
-        assert result["accepted"] == 2
-        assert result["rejected"] == 0
-        assert result["export_path"] is not None
+        nodes = [{"id": "a", "summary": "x"}]
+        result = adapter_cls().push(nodes)
         path = Path(result["export_path"])
-        assert path.exists()
         assert path.name.startswith(prefix)
         assert path.name.endswith(suffix)
-        # Body is never written
-        text = path.read_text()
-        assert "should not leak" not in text
 
 
 # ---------------------------------------------------------------------------

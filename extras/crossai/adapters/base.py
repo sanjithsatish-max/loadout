@@ -8,6 +8,7 @@ test_connection(). Adapters are stateless beyond configuration.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from pathlib import Path
 
 
 class Adapter(ABC):
@@ -51,3 +52,25 @@ class Adapter(ABC):
     def credentials_help(cls) -> str:
         """Return a human-readable string explaining how to set up credentials."""
         ...
+
+    def _write_export(self, path: Path, content: str) -> None:
+        """Atomic UTF-8 write to *path*.
+
+        Mkstemp in the same directory, write, os.replace, cleanup on failure.
+        Used by every concrete adapter's push() to write its export file.
+        """
+        import os
+        import tempfile  # local — only imported when push() runs
+        parent = path.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=parent, prefix=".export-", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(content)
+            os.replace(tmp, path)
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise

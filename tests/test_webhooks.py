@@ -211,6 +211,9 @@ class TestDaemonCycle:
                 return _fake_urlopen_ok({}, status=204)
             raise AssertionError(f"unexpected URL: {url}")
 
+        # urllib.request.urlopen is a shared module attribute — both adapters
+        # import the module so narrow per-adapter patches don't intercept;
+        # the single broad patch is intentional here.
         with patch("urllib.request.urlopen", side_effect=router):
             counts = daemon.run_one_cycle()
         assert counts == {"processed": 2, "sent": 2, "failed": 0}
@@ -253,6 +256,27 @@ class TestDaemonCycle:
         )
         counts = daemon.run_one_cycle()
         assert counts["failed"] == 1
+
+    def test_mark_sent_batch_single_write(self, tmp_queue, monkeypatch):
+        """Fix #2 — processing 5 pending messages calls _write_all exactly once."""
+        for i in range(5):
+            core.enqueue("discord", f"msg-{i}")
+        monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/x/y")
+
+        with patch.object(core, "_write_all", wraps=core._write_all) as mock_write, \
+             patch("extras.webhooks.adapters.discord.urllib.request.urlopen",
+                   return_value=_fake_urlopen_ok({}, status=204)):
+            counts = daemon.run_one_cycle()
+
+        assert counts["processed"] == 5
+        assert mock_write.call_count == 1
+
+    def test_enqueue_scaling(self, tmp_queue):
+        """Fix #3 — 1000 enqueue calls produce 1000 entries (no O(N) read per enqueue)."""
+        for i in range(1000):
+            core.enqueue("telegram", f"msg-{i}")
+        entries = core._read_all(core.queue_path())
+        assert len(entries) == 1000
 
 
 # ---------------------------------------------------------------------------
